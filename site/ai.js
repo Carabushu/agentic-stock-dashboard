@@ -92,7 +92,7 @@
   function renderReport() {
     const r = state.report;
     if (!r) {
-      $("#aiBody").innerHTML = `<div class="muted small">No AI report yet. It is created by the daily update (it needs the ANTHROPIC_API_KEY secret).</div>`;
+      $("#aiBody").innerHTML = `<div class="muted small">No AI report yet. The AI analysts run when you start the <b>Update data</b> workflow on GitHub with “Run the AI analysts now” ticked, or every weekday once <code>daily_ai</code> is turned on in <code>config/agents.json</code>.</div>`;
       return;
     }
     const u = r.usage || {};

@@ -18,9 +18,9 @@ on:
         type: string
         default: ""
       ai:
-        description: "Run the AI analysts (costs a few cents)"
+        description: "Run the AI analysts now (costs a few cents)"
         type: boolean
-        default: true
+        default: false
   push:
     branches: [main]
     paths: ["config/watchlist.json", "config/chat.json", "pipeline/**", "site/**", ".github/workflows/update-data.yml"]
@@ -60,9 +60,13 @@ jobs:
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - run: python -m pipeline.analyze
+      - name: Is the daily AI run switched on?
+        id: aicfg
+        run: echo "daily=$(python -c 'import json;print(str(json.load(open("config/agents.json")).get("daily_ai", False)).lower())')" >> "$GITHUB_OUTPUT"
       - name: AI analysts (news, macro, lead)
-        # scheduled runs and manual runs only, so code pushes don't spend API credit
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.ai)
+        # Daily only when "daily_ai": true in config/agents.json; otherwise only when you tick
+        # "Run the AI analysts now" on a manual run. Code pushes never spend API credit.
+        if: (github.event_name == 'schedule' && steps.aicfg.outputs.daily == 'true') || (github.event_name == 'workflow_dispatch' && inputs.ai)
         continue-on-error: true   # the dashboard still updates if the AI step fails
         run: python -m agents.run
         env:

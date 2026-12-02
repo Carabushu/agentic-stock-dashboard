@@ -6,9 +6,9 @@ analysts. It started as a copy of [stock-dashboard](https://github.com/Carabushu
 
 | Agent | What it does | When |
 |---|---|---|
-| **News analyst** | Reads the latest headlines for each stock and explains why it moved | Daily, after US close |
-| **Macro analyst** | Interprets the FRED data (inflation, Fed rate, jobs, yield curve, credit) and what it means for each currency pair | Daily |
-| **Lead analyst** | Combines the technical/fundamental score, news and macro into a written daily report and explains every score | Daily |
+| **News analyst** | Reads the latest headlines for each stock and explains why it moved | On demand, or daily |
+| **Macro analyst** | Interprets the FRED data (inflation, Fed rate, jobs, yield curve, credit) and what it means for each currency pair | On demand, or daily |
+| **Lead analyst** | Combines the technical/fundamental score, news and macro into a written daily report and explains every score | On demand, or daily |
 | **Chat** | Ask the lead analyst anything; it consults the news and macro analysts when needed | Any time |
 
 The reports appear in the **AI report** section of the dashboard (one card per
@@ -18,7 +18,7 @@ agent) and in each ticker's detail panel. Romanian setup guide: [SETUP-RO.md](SE
 
 ```
 GitHub Actions, Mon–Fri 21:30 UTC (update-data.yml)
-  pipeline.fetch → pipeline.analyze → agents.run → commit data/ → publish GitHub Pages
+  pipeline.fetch → pipeline.analyze → agents.run (if enabled) → commit data/ → publish GitHub Pages
                                          │
             news.json, agent_context.json, ai_report.json
                                          │
@@ -27,8 +27,11 @@ GitHub Pages (static page) ── chat question ──► Cloudflare Worker (cha
                                                   lead analyst ↔ news / macro analysts
 ```
 
-* **Daily agents** (`agents/`): Python, Anthropic SDK, structured JSON outputs.
-  Settings in `config/agents.json` (model, effort, report language). If one agent
+* **Agents** (`agents/`): Python, Anthropic SDK, structured JSON outputs.
+  Settings in `config/agents.json` (model, effort, report language, `daily_ai`).
+  **The daily AI run is off by default** (`"daily_ai": false`): market data still
+  updates daily for free; the agents run only when you start *Update data* with
+  "Run the AI analysts now" ticked. Set `"daily_ai": true` to run them every weekday. If one agent
   fails, the others still run and its previous report is kept and marked.
   Each run records its token usage and estimated cost (shown on the page).
 * **Chat backend** (`chat-worker/`): a static page can't keep an API key secret,
@@ -43,7 +46,7 @@ GitHub Pages (static page) ── chat question ──► Cloudflare Worker (cha
 1. **GitHub Pages:** Settings → Pages → Source: **GitHub Actions**.
 2. **Secrets** (Settings → Secrets and variables → Actions):
    `ANTHROPIC_API_KEY`, `FRED_API_KEY`.
-3. Run **Actions → Update data → Run workflow** once.
+3. Run **Actions → Update data → Run workflow** once (tick "Run the AI analysts now" for an AI report).
 4. **Chat:** free Cloudflare account → open *Workers & Pages* once (pick a
    workers.dev subdomain) → *My Profile → API Tokens → Create Token → "Edit Cloudflare Workers"*.
    Add secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (shown on the

@@ -13,11 +13,12 @@ CONFIG = ROOT / "config" / "agents.json"
 
 @dataclass
 class Settings:
-    model: str = "claude-opus-5-5"
+    model: str = "claude-sonnet-5-5"
     effort: str = "medium"
     chat_effort: str = "low"
     language: str = "Romanian"
     news_per_stock: int = 8
+    daily_ai: bool = False  # run the AI analysts on the daily schedule
 
 
 def load() -> Settings:
