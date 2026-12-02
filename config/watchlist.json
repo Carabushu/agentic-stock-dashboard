@@ -1,0 +1,5 @@
+{
+  "stocks": ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN"],
+  "forex": ["EURUSD", "GBPUSD", "USDJPY", "EURRON", "USDRON"],
+  "benchmark": "SPY"
+}

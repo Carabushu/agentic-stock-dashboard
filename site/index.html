@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentic Stock Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1 13 L5 8 L9 10 L15 3' stroke='%2322c55e' stroke-width='2' fill='none'/></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Agentic Stock Dashboard</h1>
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="stocks" aria-selected="true">Stocks</button>
+        <button role="tab" data-tab="forex" aria-selected="false">Forex</button>
+      </nav>
+    </div>
+    <div class="meta">
+      <span id="asOf" class="muted">Loading…</span>
+      <button id="settingsBtn" class="ghost" title="Settings" aria-label="Settings">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="market" aria-label="Market context">
+      <div class="section-title">Market context</div>
+      <div id="marketTiles" class="tiles"></div>
+      <ul id="marketNotes" class="notes"></ul>
+    </section>
+
+    <section class="ai" id="ai" aria-label="AI report">
+      <div class="ai-head">
+        <div class="section-title">AI report</div>
+        <span id="aiMeta" class="small muted"></span>
+        <button id="chatOpen2" class="ghost small-btn">💬 Ask the analyst</button>
+      </div>
+      <div id="aiBody" class="ai-grid"><div class="muted small">Loading the AI report…</div></div>
+    </section>
+
+    <section class="today" aria-label="Today's signals">
+      <span class="section-title inline">Today</span>
+      <div id="todayChips" class="chips"></div>
+    </section>
+
+    <section class="toolbar">
+      <form id="addForm" class="add">
+        <input id="addInput" autocomplete="off" spellcheck="false" placeholder="Add ticker (e.g. TSLA)">
+        <button type="submit">+ Add</button>
+      </form>
+      <input id="search" type="search" placeholder="Filter…  ( / )" aria-label="Filter list">
+      <button id="csvBtn" class="ghost">↓ CSV</button>
+    </section>
+    <div id="pending" class="pending" hidden></div>
+
+    <div class="table-wrap">
+      <table id="table">
+        <thead><tr>
+          <th data-sort="symbol">Ticker</th>
+          <th data-sort="price" class="num">Price</th>
+          <th data-sort="change_pct" class="num">Change</th>
+          <th data-sort="score" class="num sorted">Score ↓</th>
+          <th data-sort="verdict">Verdict</th>
+          <th class="hide-xs">Signals</th>
+          <th class="num hide-sm" data-sort="rr">R:R</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="disclaimer muted">Personal research tool. Not financial advice. Data: Yahoo Finance, FRED. AI analysis: Claude (Anthropic) — it can be wrong. Updates after each US market close.</p>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog" class="settings-form">
+      <h2>Settings</h2>
+      <p class="muted">Adding or removing tickers runs the update workflow in your GitHub repository. Without a token, the button opens GitHub so you can run it there.</p>
+      <label>Repository <input id="repoInput" placeholder="owner/repo"></label>
+      <label>GitHub token (optional)
+        <input id="tokenInput" type="password" autocomplete="off" placeholder="github_pat_…">
+      </label>
+      <p class="muted small">Use a fine-grained token limited to this repository with <b>Actions: read and write</b>. It stays only in this browser.</p>
+      <h2>Chat</h2>
+      <label>Chat password
+        <input id="chatKeyInput" type="password" autocomplete="off" placeholder="the CHAT_PASSWORD you saved on GitHub">
+      </label>
+      <label>Chat server address (filled in automatically)
+        <input id="chatUrlInput" autocomplete="off" spellcheck="false" placeholder="https://agentic-stock-chat.….workers.dev">
+      </label>
+      <p class="muted small">The password stays only in this browser.</p>
+      <div class="row-end"><button value="cancel" class="ghost">Cancel</button><button id="saveSettings" value="save">Save</button></div>
+    </form>
+  </dialog>
+
+  <button id="chatFab" class="chat-fab" aria-label="Ask the analyst">💬</button>
+  <aside id="chat" class="chat" hidden aria-label="Chat with the lead analyst">
+    <header class="chat-top">
+      <div><b>Lead Analyst</b><div class="small muted">Asks the news and macro analysts when needed</div></div>
+      <div class="chat-actions"><button id="chatClear" class="ghost" title="New conversation">New</button><button id="chatClose" class="ghost" aria-label="Close chat">✕</button></div>
+    </header>
+    <div id="chatLog" class="chat-log" aria-live="polite"></div>
+    <form id="chatForm" class="chat-form">
+      <textarea id="chatInput" rows="2" placeholder="Ask about a stock, a currency or the economy…" aria-label="Your question"></textarea>
+      <button type="submit" id="chatSend">Send</button>
+    </form>
+  </aside>
+
+  <script src="vendor/lightweight-charts.standalone.production.js"></script>
+  <script src="app.js"></script>
+  <script src="ai.js"></script>
+</body>
+</html>

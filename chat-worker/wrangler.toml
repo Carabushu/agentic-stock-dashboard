@@ -1,0 +1,11 @@
+# Cloudflare Worker that keeps the Anthropic API key secret for the dashboard chat.
+# Deployed by .github/workflows/deploy-chat.yml; ALLOWED_ORIGINS and DATA_URL are set there.
+name = "agentic-stock-chat"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+MODEL = "claude-opus-5-5"
+EFFORT = "low"

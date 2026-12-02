@@ -1,0 +1,18 @@
+{
+  "name": "agentic-stock-chat",
+  "version": "1.0.0",
+  "description": "Chat backend for the Agentic Stock Dashboard",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "deploy": "wrangler deploy",
+    "check": "wrangler deploy --dry-run --outdir dist"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.16.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  },
+  "private": true,
+  "type": "module"
+}

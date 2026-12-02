@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+data/*.tmp
+chat-worker/node_modules/
+chat-worker/dist/
+chat-worker/.wrangler/

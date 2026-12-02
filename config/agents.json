@@ -1,0 +1,7 @@
+{
+  "model": "claude-opus-5-5",
+  "effort": "medium",
+  "chat_effort": "low",
+  "language": "Romanian",
+  "news_per_stock": 8
+}
