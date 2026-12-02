@@ -300,11 +300,32 @@
     return /^[A-Z0-9.\-^]{1,12}$/.test(s) ? s : null;
   }
 
-  async function changeWatchlist(action, symbol) {
-    const section = state.tab;
+  const undoBtn = (symbol, section) => ` <button class="linkbtn" data-undo="${esc(symbol)}" data-section="${section}">Undo</button>`;
+
+  // Take back a change the page is still waiting on (e.g. an ✕ clicked by mistake).
+  function undoChange(symbol, section) {
+    const p = state.pending.find((x) => x.symbol === symbol && x.section === section);
+    if (!p) return false;
+    state.pending = state.pending.filter((x) => x !== p);
+    store.set("pending", state.pending);
+    renderRows();
+    if (p.dispatched) {
+      // the workflow already started on GitHub, so start the opposite change too
+      changeWatchlist(p.action === "add" ? "remove" : "add", symbol, section);
+    } else {
+      const r = repo();
+      const wfUrl = r ? `https://github.com/${r}/actions/workflows/update-data.yml` : "";
+      showPending(`${p.action === "remove" ? "Restored" : "Cancelled adding"} <b>${esc(symbol)}</b>. Nothing was changed on GitHub.` +
+        (r ? ` If you already ran <a href="${wfUrl}" target="_blank" rel="noopener">the Update data workflow</a> for it, run it once more with action <b>${p.action === "remove" ? "add" : "remove"}</b>.` : ""));
+    }
+    return true;
+  }
+
+  async function changeWatchlist(action, symbol, section = state.tab) {
     const r = repo(); const token = store.get("token", "");
     state.pending = state.pending.filter((p) => !(p.symbol === symbol && p.section === section));
-    state.pending.push({ action, section, symbol, at: Date.now() });
+    const entry = { action, section, symbol, at: Date.now() };
+    state.pending.push(entry);
     store.set("pending", state.pending);
     if (state.open === symbol) { state.open = null; closeDetail(); }
     renderRows();
@@ -312,7 +333,7 @@
     if (!r) { showPending(`Set your repository in ⚙ Settings so changes can be saved.`); return; }
     const wfUrl = `https://github.com/${r}/actions/workflows/update-data.yml`;
     if (!token) {
-      showPending(`To ${action} <b>${esc(symbol)}</b>, open <a href="${wfUrl}" target="_blank" rel="noopener">the Update data workflow</a>, click <b>Run workflow</b>, and choose action <b>${action}</b>, section <b>${section}</b>, symbols <b>${esc(symbol)}</b>. Or save a token in ⚙ Settings to do this with one click.`);
+      showPending(`To ${action} <b>${esc(symbol)}</b>, open <a href="${wfUrl}" target="_blank" rel="noopener">the Update data workflow</a>, click <b>Run workflow</b>, and choose action <b>${action}</b>, section <b>${section}</b>, symbols <b>${esc(symbol)}</b>. Or save a token in ⚙ Settings to do this with one click.` + undoBtn(symbol, section));
       return;
     }
     showPending(`Saving: ${action} ${esc(symbol)}…`);
@@ -323,7 +344,8 @@
         body: JSON.stringify({ ref: "main", inputs: { action, section, symbols: symbol } }),
       });
       if (res.status !== 204) throw new Error(`GitHub answered ${res.status}`);
-      showPending(`${action === "add" ? "Adding" : "Removing"} <b>${esc(symbol)}</b>. The page updates after the workflow finishes, in about 2–3 minutes (<a href="${wfUrl}" target="_blank" rel="noopener">watch it</a>).`);
+      entry.dispatched = true; store.set("pending", state.pending);
+      showPending(`${action === "add" ? "Adding" : "Removing"} <b>${esc(symbol)}</b>. The page updates after the workflow finishes, in about 2–3 minutes (<a href="${wfUrl}" target="_blank" rel="noopener">watch it</a>).` + undoBtn(symbol, section));
       setTimeout(load, 180e3);
     } catch (e) {
       showPending(`Couldn't start the workflow (${esc(e.message)}). Check the token in ⚙ Settings, or <a href="${wfUrl}" target="_blank" rel="noopener">run it on GitHub</a>.`);
@@ -350,6 +372,8 @@
     const t = e.target;
     const tab = t.closest(".tabs button");
     if (tab) { state.tab = tab.dataset.tab; store.set("tab", state.tab); state.open = null; closeDetail(); render(); return; }
+    const undo = t.closest("[data-undo]");
+    if (undo) { undoChange(undo.dataset.undo, undo.dataset.section); return; }
     const rm = t.closest("[data-remove]");
     if (rm) { e.stopPropagation(); changeWatchlist("remove", rm.dataset.remove); return; }
     const jump = t.closest("[data-jump]");
@@ -382,8 +406,9 @@
     e.preventDefault();
     const sym = normalise($("#addInput").value);
     if (!sym) { showPending(isFx() ? "Enter a 6-letter currency pair, like EURGBP." : "Enter a ticker symbol, like TSLA."); return; }
-    if (state.data?.[state.tab]?.[sym]) { showPending(`${esc(sym)} is already on your list.`); return; }
     $("#addInput").value = "";
+    if (state.pending.some((p) => p.symbol === sym && p.section === state.tab && p.action === "remove")) { undoChange(sym, state.tab); return; }
+    if (state.data?.[state.tab]?.[sym]) { showPending(`${esc(sym)} is already on your list.`); return; }
     changeWatchlist("add", sym);
   });
   $("#csvBtn").addEventListener("click", exportCsv);
